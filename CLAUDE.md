@@ -30,7 +30,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 구조
 
-일반 `<script>`를 levels → hanja → sentences → game → data-manager → ranking → screen 순서로 불러오고, 모두 전역 객체 `HanjaQuiz` 하나에 붙인다.
+일반 `<script>`를 levels → hanja → sentences → game → data-manager → ranking → sound → effects → screen 순서로 불러오고, 모두 전역 객체 `HanjaQuiz` 하나에 붙인다.
 
 - `js/levels.js`: 급수 설정. `includes`에 적은 묶음이 `hanja.js`의 `level` 값과 이어져 출제 범위가 된다.
 - `js/hanja.js`: 한자 300자.
@@ -38,6 +38,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `js/game.js`: 문제 만들기와 채점. DOM을 쓰지 않아야 명령줄 검사가 돌아간다. 정답과 오답은 모두 `getPool(levelId)`에서만 뽑는다. 문제 유형과 개수는 `RULES`에 있다.
 - `js/data-manager.js`: `createStore`(막히거나 깨진 localStorage를 안전하게 다룸)와 `LocalDataManager`(결과 자동 저장, 최근 100개, 급수·유형·주제별 통계). DOM을 쓰지 않는다.
 - `js/ranking.js`: 급수별 순위의 정렬, 별명 검사, 저장. 여기도 DOM을 쓰지 않는다.
+- `js/sound.js`: 효과음. 소리 파일 없이 Web Audio로 만들고, 켜고 끈 상태를 `hanja-quiz:sound`에 저장한다. DOM을 쓰지 않는다.
+- `js/effects.js`: 채점 동그라미, 한자 획 조각, 점수 세기, 합격 도장. 글자와 색은 `screen.js`가 먼저 바꾸므로 움직임이 없어도 게임은 된다.
 - `js/screen.js`: 시작, 문제, 결과, 순위, 내 기록 화면의 전환과 입력, 정답 후 자동 넘김.
 
 ## 문제와 예문 규칙
@@ -47,6 +49,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 낮은 급수의 예문도 6급 보기와 함께 나오므로, 300자의 같은 소리 한자를 모두 넣어 봐도 정답이 하나여야 한다. 검사로는 못 찾으니 국어사전과 대조한다.
 - 소리가 대표 음과 다른 낱말은 `SOUND_EXCEPTIONS`에 넣는다. 없으면 검사가 실패한다.
 - 확신이 없는 예문에는 `unsure`로 까닭을 적는다. sentence-check.md에 따로 모인다.
+
+## 움직임과 소리 규칙
+
+- 정답 뒤 1초 안에 끝나야 하고, 누르기나 다음 문제를 늦추지 않는다.
+- 기기에서 "동작 줄이기"를 켰으면 흔들림과 획 조각 없이 동그라미만 서서히 보여준다.
+- 틀렸을 때는 혼내는 느낌이 들지 않게 작고 부드럽게 한다.
+- 움직이는 동안에도 360px에서 가로로 밀리지 않아야 한다.
 
 ## 결과와 순위 규칙
 

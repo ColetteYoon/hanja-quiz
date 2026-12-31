@@ -20,6 +20,7 @@
         <button id="start-ranking-button" class="button" type="button">순위 보기</button>
         <button id="history-button" class="button" type="button">내 기록</button>
       </div>
+      <button class="sound-button" type="button"><svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path class="sound-waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="sound-off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span class="sound-text"></span></button>
     </section>
 
     <section id="quiz-screen" class="screen quiz" hidden>
@@ -27,6 +28,7 @@
         <span id="quiz-level" class="quiz-level"></span>
         <span id="progress-text" class="progress-text"></span>
         <span class="score-box">점수 <strong id="score"></strong></span>
+        <button class="sound-button sound-button-small" type="button"><svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path class="sound-waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="sound-off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span class="sound-text"></span></button>
         <button id="quit-button" class="quit-button" type="button">그만하기</button>
       </header>
       <progress id="progress-bar" aria-label="진행 상황"></progress>
@@ -144,6 +146,8 @@
   <script src="js/game.js"></script>
   <script src="js/data-manager.js"></script>
   <script src="js/ranking.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/effects.js"></script>
   <script src="js/screen.js"></script>
 </body>
 </html>

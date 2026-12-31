@@ -18,6 +18,7 @@
   let levelId = HanjaQuiz.DEFAULT_LEVEL_ID;
   let game = null;
   let autoNextTimer = null;
+  let streak = 0; // 이번 판에서 연속으로 맞힌 수
   let summary = null; // 마지막으로 끝낸 판의 결과
   let newRecordId = null; // 방금 순위에 남긴 기록. 순위 화면에서 강조한다.
   let rankingLevelId = levelId; // 순위 화면에서 보고 있는 급수
@@ -63,6 +64,7 @@
 
   function goToStart() {
     clearTimeout(autoNextTimer);
+    HanjaQuiz.effects.clear();
     game = null;
     showScreen("start");
   }
@@ -70,6 +72,9 @@
   // ----- 문제 화면 -----
   function startGame() {
     clearTimeout(autoNextTimer);
+    HanjaQuiz.effects.clear();
+    HanjaQuiz.sound.play("start");
+    streak = 0;
     game = HanjaQuiz.createGame(levelId, () => performance.now());
     $("quiz-level").textContent = game.level.name;
     showScreen("quiz");
@@ -110,6 +115,7 @@
     $("feedback-sound").textContent = "";
     $("next-button").hidden = true;
     prompt.focus({ preventScroll: true });
+    HanjaQuiz.effects.question(prompt, choiceButtons);
   }
 
   function makeSentence({ text, position }) {
@@ -148,11 +154,14 @@
     $("score").textContent = game.score + "점";
     if (type === "C") showWord(HanjaQuiz.getSentence(answer.char));
 
+    streak = correct ? streak + 1 : 0;
     if (correct) {
       $("feedback").className = "feedback feedback-correct";
-      $("feedback-title").textContent = "○ 정답!";
+      $("feedback-title").textContent = streak > 1 ? "○ 정답! " + streak + "번 연속!" : "○ 정답!";
       autoNextTimer = setTimeout(goNext, AUTO_NEXT_MS);
       $("feedback").scrollIntoView({ block: "nearest" });
+      HanjaQuiz.sound.play("correct", streak);
+      HanjaQuiz.effects.correct(choiceButtons[index], $("score"), streak);
       return;
     }
 
@@ -163,6 +172,8 @@
     $("next-button").hidden = false;
     $("next-button").focus({ preventScroll: true });
     $("feedback").scrollIntoView({ block: "nearest" });
+    HanjaQuiz.sound.play("wrong");
+    HanjaQuiz.effects.wrong(choiceButtons[index], choiceButtons[answerIndex]);
   }
 
   function goNext() {
@@ -233,6 +244,8 @@
     $("name-error").textContent = "";
     $("name-done").textContent = "";
     openEndScreen();
+    const stampAt = HanjaQuiz.effects.end({ scoreElement: $("end-score"), message: $("end-message"), score, pass, perfect });
+    HanjaQuiz.sound.play(pass ? "pass" : "tryAgain", stampAt);
   }
 
   // 순위 화면에서 돌아올 때도 쓴다. 그사이 순위가 바뀔 수 있어 등수를 다시 센다.
@@ -268,6 +281,7 @@
       $("name-done").textContent = "그사이 순위가 바뀌어서 10위 안에 들지 못했어요.";
       return;
     }
+    HanjaQuiz.sound.play("saved");
     newRecordId = summary.id;
     newRecordPeriodId = saved.ranks[0].period.id;
     $("name-done").textContent = rankText(saved.ranks) + "에 기록했어요!" +
@@ -413,6 +427,22 @@
     $("history-title").focus({ preventScroll: true });
   }
 
+  // ----- 소리 켜고 끄기 -----
+  const soundButtons = [...document.querySelectorAll(".sound-button")];
+
+  function showSoundState() {
+    const on = HanjaQuiz.sound.isOn();
+    soundButtons.forEach((button) => {
+      button.classList.toggle("is-off", !on);
+      button.querySelector(".sound-text").textContent = on ? "소리 켜짐" : "소리 꺼짐";
+    });
+  }
+
+  soundButtons.forEach((button) => button.addEventListener("click", () => {
+    if (HanjaQuiz.sound.toggle()) HanjaQuiz.sound.play("correct", 1);
+    showSoundState();
+  }));
+
   // ----- 누르기와 키보드 -----
   choiceButtons.forEach((button, i) => button.addEventListener("click", () => choose(i)));
   $("start-button").addEventListener("click", startGame);
@@ -439,6 +469,7 @@
   });
 
   buildLevelPicker();
+  showSoundState();
   buildTabs($("ranking-tabs"), HanjaQuiz.LEVELS, (id) => showRanking(id, rankingPeriodId));
   buildTabs($("period-tabs"), HanjaQuiz.PERIODS, (id) => showRanking(rankingLevelId, id));
 })();
