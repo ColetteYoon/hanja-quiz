@@ -167,11 +167,15 @@ HanjaQuiz.effects = (function () {
     const count = (now) => {
       if (run !== endRun) return;
       const part = Math.min(1, Math.max(0, (now - startedAt) / COUNT_MS));
-      if (part === 1) { scoreElement.textContent = finalText; return; }
+      if (part === 1) return;
       scoreElement.textContent = Math.round((score * (1 - (1 - part) ** 3)) / 5) * 5 + "점";
       requestAnimationFrame(count);
     };
     requestAnimationFrame(count);
+    // 화면을 느리게 그리는 기기에서도 중간 점수에 머물지 않게 한다.
+    setTimeout(() => {
+      if (run === endRun) scoreElement.textContent = finalText;
+    }, COUNT_MS);
 
     if (!pass) {
       fadeIn(message, COUNT_MS);
