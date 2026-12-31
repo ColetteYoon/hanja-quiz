@@ -4,7 +4,7 @@ load("js/hanja.js");
 
 const list = HanjaQuiz.HANJA;
 const lines = [
-  "# 한자 300자 대조표",
+  "# 한자 500자 대조표",
   "",
   "공식 배정표와 비교하기 위한 표입니다. `js/hanja.js`에서 자동으로 만들었으니, 고칠 때는 `js/hanja.js`를 고친 뒤 다시 만드세요.",
   "",

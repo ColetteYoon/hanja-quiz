@@ -16,7 +16,7 @@ const changed = list.filter((item) => soundNote(item));
 const levels = [...new Set(HanjaQuiz.HANJA.map((hanja) => hanja.level))];
 
 const lines = [
-  "# 예문 300개 검토표",
+  "# 예문 500개 검토표",
   "",
   "`js/sentences.js`에서 자동으로 만들었습니다. 고칠 때는 `js/sentences.js`를 고친 뒤 다시 만드세요. 굵은 대괄호가 게임에서 색과 밑줄로 강조되는 글자입니다.",
   "",

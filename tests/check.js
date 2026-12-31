@@ -13,17 +13,17 @@ window.runChecks = function (roundsPerLevel) {
   // ----- 데이터 -----
   const list = HanjaQuiz.HANJA;
   const chars = list.map((h) => h.char);
-  const sizes = { "8급": 50, "7급Ⅱ": 50, "7급": 50, "6급Ⅱ": 75, "6급": 75 };
+  const sizes = { "8급": 50, "7급Ⅱ": 50, "7급": 50, "6급Ⅱ": 75, "6급": 75, "5급Ⅱ": 100, "5급": 100 };
   for (const level in sizes) {
     const group = list.filter((h) => h.level === level).map((h) => h.char);
     check(level + " 묶음 " + sizes[level] + "자", same(group.length, sizes[level]));
     check(level + " 묶음이 원본 글자와 같음", same(group.join(""), EXPECTED[level]));
   }
-  check("전체 300자", same(list.length, 300));
+  check("전체 500자", same(list.length, 500));
   check("한자 중복 없음", duplicates(chars));
   check("뜻음 중복 없음", duplicates(list.map(HanjaQuiz.meaningSound)));
   check("빈 항목 없음", list.filter((h) => !h.meaning || !h.sound || !h.theme).map((h) => h.char));
-  check("비슷한 한자는 300자 안에 있고 자기 자신이 아님", list.filter((h) =>
+  check("비슷한 한자는 500자 안에 있고 자기 자신이 아님", list.filter((h) =>
     [...h.similar].some((c) => c === h.char || !chars.includes(c))).map((h) => h.char));
 
   // ----- 문제 생성 -----

@@ -3,24 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>한자 퀴즈</title>
+  <title>한자퀴즈 &amp; 한자카드</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <section id="start-screen" class="screen start">
       <div class="title-tiles" aria-hidden="true"><span>漢</span><span>字</span></div>
-      <h1>한자 퀴즈</h1>
-      <fieldset>
-        <legend>몇 급을 풀까요?</legend>
-        <div id="level-picker" class="level-picker"></div>
-      </fieldset>
-      <button id="start-button" class="button button-main" type="button">시작하기</button>
-      <div class="button-pair">
-        <button id="start-ranking-button" class="button" type="button">순위 보기</button>
-        <button id="history-button" class="button" type="button">내 기록</button>
-      </div>
-      <button class="sound-button" type="button"><svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path class="sound-waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="sound-off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span class="sound-text"></span></button>
+      <h1>한자퀴즈 <span class="title-and">&amp;</span> 한자카드</h1>
+
+      <section class="zone" aria-labelledby="quiz-zone-title">
+        <div class="zone-top">
+          <h2 id="quiz-zone-title">한자퀴즈</h2>
+          <button class="sound-button" type="button"><svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path class="sound-waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="sound-off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span class="sound-text"></span></button>
+        </div>
+        <fieldset>
+          <legend>몇 급을 풀까요?</legend>
+          <div id="level-picker" class="level-picker"></div>
+        </fieldset>
+        <button id="start-button" class="button button-main" type="button">시작하기</button>
+        <div class="button-pair">
+          <button id="start-ranking-button" class="button" type="button">순위 보기</button>
+          <button id="history-button" class="button" type="button">내 기록</button>
+        </div>
+      </section>
+
+      <section class="zone" aria-labelledby="card-zone-title">
+        <div class="zone-top"><h2 id="card-zone-title">한자카드</h2></div>
+        <p class="zone-guide">누르면 카드가 바로 시작돼요.</p>
+        <div id="card-levels" class="level-picker"></div>
+      </section>
     </section>
 
     <section id="quiz-screen" class="screen quiz" hidden>
@@ -120,6 +132,47 @@
       </div>
       <button id="history-back-button" class="button button-main" type="button">처음으로</button>
     </section>
+
+    <section id="cards-screen" class="screen cards" aria-labelledby="cards-title" hidden>
+      <h2 id="cards-title" class="only-read" tabindex="-1">한자카드</h2>
+      <header class="cards-top">
+        <span id="card-level" class="quiz-level"></span>
+        <span id="card-position" class="progress-text"></span>
+        <button id="card-home" class="quit-button" type="button">처음으로</button>
+      </header>
+
+      <div class="cards-body">
+        <div id="card-stage" class="card-stage">
+          <div class="card-main">
+            <div id="card-hanja" class="card-hanja"></div>
+            <div id="card-answer" class="card-answer"></div>
+          </div>
+          <div id="card-info" class="card-info" role="region" aria-label="한자 설명" tabindex="0"></div>
+        </div>
+        <div id="card-end" class="card-end" hidden>
+          <p id="card-end-text" role="status"></p>
+          <button id="card-restart" class="button button-main" type="button">처음부터 다시 보기</button>
+        </div>
+      </div>
+
+      <div id="card-controls" class="card-controls">
+        <div class="card-time" aria-hidden="true"><div id="card-time-bar" class="card-time-bar"></div></div>
+        <div class="card-buttons">
+          <button id="card-previous" class="button" type="button">이전</button>
+          <button id="card-toggle" class="button button-main" type="button"></button>
+          <button id="card-next" class="button" type="button">다음</button>
+        </div>
+        <div class="card-options">
+          <div class="card-speed" role="group" aria-label="넘김 시간">
+            <button id="card-faster" class="card-step" type="button" aria-label="1초 줄이기">−</button>
+            <input id="card-seconds" type="range" min="1" max="20" step="1" aria-label="넘김 시간">
+            <button id="card-slower" class="card-step" type="button" aria-label="1초 늘리기">+</button>
+            <span id="card-seconds-text" class="card-seconds-text"></span>
+          </div>
+          <label class="card-hide"><input id="card-hide" type="checkbox"> 뜻·음 가리기</label>
+        </div>
+      </div>
+    </section>
   </main>
 
   <dialog id="quit-dialog" aria-labelledby="quit-title">
@@ -148,6 +201,11 @@
   <script src="js/ranking.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/effects.js"></script>
+  <script src="js/radicals.js"></script>
+  <script src="js/card-info.js"></script>
+  <script src="js/card-pictures.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/card-screen.js"></script>
   <script src="js/screen.js"></script>
 </body>
 </html>

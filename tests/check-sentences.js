@@ -1,4 +1,4 @@
-// 예문 300개 검사. levels를 주면 그 묶음까지만 검사한다(예문을 나눠 쓸 때).
+// 예문 500개 검사. levels를 주면 그 묶음까지만 검사한다(예문을 나눠 쓸 때).
 window.runSentenceChecks = function (levels = Object.keys(EXPECTED)) {
   const lines = [];
   let failed = 0;

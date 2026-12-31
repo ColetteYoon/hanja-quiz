@@ -2,11 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-초등학생이 한국어문회 8급, 7급, 6급 한자를 익히는 4지선다 퀴즈 웹 게임. 전체 3단계로 만든다.
+"한자퀴즈 & 한자카드". 초등학생이 한국어문회 8급, 7급Ⅱ, 7급, 6급Ⅱ, 6급, 5급Ⅱ, 5급 한자를 4지선다 퀴즈와 자동으로 넘어가는 카드로 익히는 웹 게임.
 
 - 1단계(완료): 급수 선택, 20문제 퀴즈
 - 2단계(완료): 걸린 시간, 결과 화면, 급수별 순위
 - 3단계(완료): 문장 속 한자 문제, 게임 결과 자동 저장과 통계, 전체/이번 주/오늘 순위
+- 한자카드(완료): 자동 넘김, 뜻·음 가리기. 500자의 만들어진 이야기와 그림, 부수, 비슷한 한자.
 
 ## 공통 규칙 (모든 단계에서 지킨다)
 
@@ -14,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - index.html을 더블클릭하면 바로 실행 (file://에서 막히는 ES 모듈과 fetch 사용 금지)
 - 데이터, 게임 로직, 화면 코드를 파일로 분리
 - 급수별 설정(이름, 포함 범위)은 한곳에서 관리해 나중에 다른 급수도 추가할 수 있게 하기
+- 급수의 범위는 그 급수에서 새로 추가된 한자만이다. 이전 급수의 한자는 퀴즈와 카드에 나오지 않는다 (8급 50자, 7급Ⅱ 50자, 7급 50자, 6급Ⅱ 75자, 6급 75자, 5급Ⅱ 100자, 5급 100자)
 - 문제와 오답 보기는 반드시 선택한 급수 범위 안에서만 뽑기
 - 화면 문구는 초등 저학년이 읽을 수 있는 쉬운 한국어
 - 너비 360px 휴대폰부터 PC까지 가로 스크롤 없이 표시
@@ -25,28 +27,33 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 한자 모양은 받은 그대로 쓴다. 敎→教, 靑→青, 淸→清처럼 바꾸지 않는다.
 - 뜻음이 여럿인 한자는 대표 하나만 게임에 쓰고, 다른 뜻음은 `other`에 적는다.
-- 뜻음 전체("봄 춘")는 300자 안에서 겹치면 안 된다. 겹치면 정답이 둘이 된다.
-- `tests/expected.js`는 사용자가 준 원본 목록이다. 데이터에 맞춰 고치지 않는다.
+- 뜻음 전체("봄 춘")는 500자 안에서 겹치면 안 된다. 겹치면 정답이 둘이 된다.
+- `tests/expected.js`는 사용자가 준 원본 목록이다. 데이터에 맞춰 고치지 않는다. 단, 5급Ⅱ와 5급 목록은 사용자가 준 것이 아니라 인터넷 자료 두 곳을 대조해 만든 것이다.
 
 ## 구조
 
-일반 `<script>`를 levels → hanja → sentences → game → data-manager → ranking → sound → effects → screen 순서로 불러오고, 모두 전역 객체 `HanjaQuiz` 하나에 붙인다.
+일반 `<script>`를 levels → hanja → sentences → game → data-manager → ranking → sound → effects → radicals → card-info → card-pictures → cards → card-screen → screen 순서로 불러오고, 모두 전역 객체 `HanjaQuiz` 하나에 붙인다.
 
 - `js/levels.js`: 급수 설정. `includes`에 적은 묶음이 `hanja.js`의 `level` 값과 이어져 출제 범위가 된다.
-- `js/hanja.js`: 한자 300자.
-- `js/sentences.js`: 유형 C의 예문 300개와, 소리가 대표 음과 다른 낱말의 예외 목록 `SOUND_EXCEPTIONS`.
+- `js/hanja.js`: 한자 500자.
+- `js/sentences.js`: 유형 C의 예문 500개와, 소리가 대표 음과 다른 낱말의 예외 목록 `SOUND_EXCEPTIONS`.
 - `js/game.js`: 문제 만들기와 채점. DOM을 쓰지 않아야 명령줄 검사가 돌아간다. 정답과 오답은 모두 `getPool(levelId)`에서만 뽑는다. 문제 유형과 개수는 `RULES`에 있다.
 - `js/data-manager.js`: `createStore`(막히거나 깨진 localStorage를 안전하게 다룸)와 `LocalDataManager`(결과 자동 저장, 최근 100개, 급수·유형·주제별 통계). DOM을 쓰지 않는다.
 - `js/ranking.js`: 급수별 순위의 정렬, 별명 검사, 저장. 여기도 DOM을 쓰지 않는다.
 - `js/sound.js`: 효과음. 소리 파일 없이 Web Audio로 만들고, 켜고 끈 상태를 `hanja-quiz:sound`에 저장한다. DOM을 쓰지 않는다.
 - `js/effects.js`: 채점 동그라미, 한자 획 조각, 점수 세기, 합격 도장. 글자와 색은 `screen.js`가 먼저 바꾸므로 움직임이 없어도 게임은 된다.
-- `js/screen.js`: 시작, 문제, 결과, 순위, 내 기록 화면의 전환과 입력, 정답 후 자동 넘김.
+- `js/radicals.js`: 부수의 이름, 쉬운 뜻, 바뀐 모양.
+- `js/card-info.js`: 카드 설명 `CARD_INFO`(부수, 비슷한 한자, 종류, 이야기). 항목의 뜻은 파일 맨 위에 있다.
+- `js/card-pictures.js`: 모양을 본뜬 글자와 위치나 수를 표시한 글자의 SVG 그림.
+- `js/cards.js`: 카드 목록(`getCards`), 자동 넘김(`createCardPlayer`), 설정 저장(`createCardSettings`). DOM을 쓰지 않고, 시계를 밖에서 받아 검사에서 가짜 시계를 쓴다.
+- `js/card-screen.js`: 카드 화면 안쪽의 표시와 입력. `open(급수id)`와 `close()`만 밖에 내놓는다.
+- `js/screen.js`: 시작, 문제, 결과, 순위, 내 기록, 한자카드 화면의 전환과 입력, 정답 후 자동 넘김.
 
 ## 문제와 예문 규칙
 
 - 한 판은 A(뜻음→한자) 7개, B(한자→뜻음) 7개, C(문장 속 한자) 6개.
 - A, B의 오답은 모양 → 주제 → 무작위, C의 오답은 음 → 모양 → 무작위 순으로 채운다. 모자라도 급수 범위를 넓히지 않는다.
-- 낮은 급수의 예문도 6급 보기와 함께 나오므로, 300자의 같은 소리 한자를 모두 넣어 봐도 정답이 하나여야 한다. 검사로는 못 찾으니 국어사전과 대조한다.
+- 급수 범위가 바뀌어도 괜찮도록, 500자의 같은 소리 한자를 모두 넣어 봐도 정답이 하나여야 한다. 검사로는 못 찾으니 국어사전과 대조한다.
 - 소리가 대표 음과 다른 낱말은 `SOUND_EXCEPTIONS`에 넣는다. 없으면 검사가 실패한다.
 - 확신이 없는 예문에는 `unsure`로 까닭을 적는다. sentence-check.md에 따로 모인다.
 
@@ -68,6 +75,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 별명은 반드시 `textContent`로 넣는다.
 - 검사에서는 `createRanking`과 `LocalDataManager`에 가짜 저장소를 넣어 실제 기록을 건드리지 않는다.
 
+## 한자카드 규칙
+
+- 카드는 `getPool(levelId)`의 순서 그대로 나온다. 비슷한 한자는 500자 전체에서 최대 3개를 급수와 함께 보여준다.
+- 타이머는 `createCardPlayer` 안에 하나뿐이다. 새로 걸기 전에 `stopTimer()`로 지운다. 다른 곳에서 카드용 타이머를 만들지 않는다.
+- 옮기거나 넘김 시간을 바꾸면 그 카드의 시간을 처음부터 센다. 일시정지 중에는 옮겨도 재생하지 않는다. 일시정지를 풀면 남은 시간부터 이어 센다.
+- 카드 화면을 나가면 `showScreen`이 `close()`를 불러 멈춘다. 다른 탭으로 가면 일시정지하고, 돌아와도 저절로 재생하지 않는다.
+- 뜻·음을 가린 동안에는 답과 설명을 CSS로 숨기지 말고 DOM에 넣지 않는다. 화면 읽기 프로그램은 한자를 음으로 읽으므로 큰 한자에도 `aria-hidden`을 붙인다.
+- 설명이 길어도 한자와 버튼이 움직이지 않게, 설명 칸(`#card-info`) 안에서만 스크롤한다.
+- 설명은 만들어진 이야기, 부수, 비슷한 한자 순으로 보여준다.
+- 부수는 자전을 따른다. 눈에 띄는 부분을 짐작으로 부수라고 하지 않는다.
+- 학설이 갈리면 종류를 `unsure`(여러 설명이 있어요)로 둔다. 하나를 골랐어도 다른 설명이 있으면 `check`에 적는다. card-check.md에 "확인 필요"로 모인다.
+- 외우기 쉽게 지어낸 이야기는 `story`에 쓰지 않고 `memory`에 적는다.
+- 카드의 비슷한 한자는 `card-info.js`에서 고른다. `hanja.js`의 `similar`는 퀴즈 오답용이라 카드에 맞춰 고치지 않는다.
+- 넘김 시간과 가리기 여부는 `hanja-quiz:cards`에 저장한다. 하나라도 잘못된 값이면 5초, 가리기 해제로 시작한다.
+- 큰 한자는 PC 200px 이상, 휴대폰 140px 이상. 너비 768px 미만이면 설명이 한자 아래로 간다.
+
 ## 명령
 
 빌드와 설치는 없다. Node 없이 macOS에 들어 있는 `jsc`를 쓰며, 프로젝트 폴더에서 실행한다. 데이터와 급수를 추가하는 순서는 README.md에 있다.
@@ -81,6 +104,8 @@ $JSC tests/run.js
 # js/hanja.js나 js/sentences.js를 고친 뒤 검토용 표 다시 만들기
 $JSC tools/make-hanja-check.js > hanja-check.md
 $JSC tools/make-sentence-check.js > sentence-check.md
+# js/card-info.js나 js/radicals.js를 고친 뒤
+$JSC tools/make-card-check.js > card-check.md
 
 # 한자 번호 1~50번의 난이도와 정답 위치 분포 조사 (/quiz-range 명령어가 쓴다)
 $JSC tools/quiz-range.js -- 1 50

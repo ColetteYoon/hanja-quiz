@@ -13,7 +13,7 @@ if (inputs.length !== 2 || ![start, end].every(Number.isInteger) || start < 1 ||
 }
 
 const selected = list.slice(start - 1, end);
-// 그 한자가 처음 출제되는 급수에서 조사한다. (LEVELS는 범위가 좁은 급수부터 적혀 있다)
+// 그 한자가 출제되는 급수에서 조사한다.
 const quizLevelOf = (hanja) => HanjaQuiz.LEVELS.find((level) => level.includes.includes(hanja.level));
 
 const stats = new Map(selected.map((hanja) => [hanja, { positions: [0, 0, 0, 0], A: 0, B: 0, C: 0, problems: 0 }]));

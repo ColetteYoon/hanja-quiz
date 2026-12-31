@@ -1,4 +1,4 @@
-// 화면 코드: 시작, 문제, 결과, 순위, 내 기록 화면을 바꾸고, 누른 것을 게임 로직에 전달한다.
+// 화면 코드: 시작, 문제, 결과, 순위, 내 기록, 한자카드 화면을 바꾸고, 누른 것을 게임 로직에 전달한다.
 (function () {
   const AUTO_NEXT_MS = 1000;
   const RECENT_GAMES = 10; // 내 기록 화면에 보여줄 최근 게임 수
@@ -10,6 +10,7 @@
     end: $("end-screen"),
     ranking: $("ranking-screen"),
     history: $("history-screen"),
+    cards: $("cards-screen"),
   };
   const choiceButtons = [...document.querySelectorAll(".choice")];
   const quitDialog = $("quit-dialog");
@@ -27,6 +28,7 @@
   let rankingFrom = "start"; // 순위 화면을 연 곳: "start" 또는 "end"
 
   function showScreen(name) {
+    if (name !== "cards") HanjaQuiz.cardScreen.close(); // 카드 화면을 나가면 자동 넘김을 멈춘다.
     for (const key in screens) screens[key].hidden = key !== name;
     window.scrollTo(0, 0);
   }
@@ -59,6 +61,23 @@
 
       label.append(input, check, name, count);
       $("level-picker").append(label);
+    });
+  }
+
+  // ----- 한자카드 -----
+  function buildCardLevels() {
+    HanjaQuiz.LEVELS.forEach((level) => {
+      const button = makeElement("button", "card-level-button", "");
+      button.type = "button";
+      button.append(
+        makeElement("span", "card-level-name", level.name + " 카드"),
+        makeElement("span", "", HanjaQuiz.getPool(level.id).length + "자")
+      );
+      button.addEventListener("click", () => {
+        showScreen("cards");
+        HanjaQuiz.cardScreen.open(level.id);
+      });
+      $("card-levels").append(button);
     });
   }
 
@@ -456,6 +475,7 @@
   $("ranking-back-button").addEventListener("click", closeRanking);
   $("history-button").addEventListener("click", openHistory);
   $("history-back-button").addEventListener("click", () => showScreen("start"));
+  $("card-home").addEventListener("click", goToStart);
   $("clear-button").addEventListener("click", askClear);
   $("clear-confirm-button").addEventListener("click", clearRanking);
 
@@ -469,6 +489,7 @@
   });
 
   buildLevelPicker();
+  buildCardLevels();
   showSoundState();
   buildTabs($("ranking-tabs"), HanjaQuiz.LEVELS, (id) => showRanking(id, rankingPeriodId));
   buildTabs($("period-tabs"), HanjaQuiz.PERIODS, (id) => showRanking(rankingLevelId, id));
