@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>한자 퀴즈 검사</title></head>
+<body>
+  <h1>한자 퀴즈 검사</h1>
+  <pre id="output" style="white-space: pre-wrap; font-size: 16px; line-height: 1.6">검사하고 있어요…</pre>
+  <script src="../js/levels.js"></script>
+  <script src="../js/hanja.js"></script>
+  <script src="../js/sentences.js"></script>
+  <script src="../js/game.js"></script>
+  <script src="../js/data-manager.js"></script>
+  <script src="../js/ranking.js"></script>
+  <script src="expected.js"></script>
+  <script src="check.js"></script>
+  <script src="check-sentences.js"></script>
+  <script src="check-ranking.js"></script>
+  <script src="check-data.js"></script>
+  <script>document.getElementById("output").textContent = [runChecks(1000), runSentenceChecks(), runRankingChecks(), runDataChecks()].map((outcome) => outcome.text).join("\n\n");</script>
+</body>
+</html>

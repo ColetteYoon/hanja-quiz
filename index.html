@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>한자 퀴즈</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="start-screen" class="screen start">
+      <div class="title-tiles" aria-hidden="true"><span>漢</span><span>字</span></div>
+      <h1>한자 퀴즈</h1>
+      <fieldset>
+        <legend>몇 급을 풀까요?</legend>
+        <div id="level-picker" class="level-picker"></div>
+      </fieldset>
+      <button id="start-button" class="button button-main" type="button">시작하기</button>
+      <div class="button-pair">
+        <button id="start-ranking-button" class="button" type="button">순위 보기</button>
+        <button id="history-button" class="button" type="button">내 기록</button>
+      </div>
+    </section>
+
+    <section id="quiz-screen" class="screen quiz" hidden>
+      <header class="quiz-top">
+        <span id="quiz-level" class="quiz-level"></span>
+        <span id="progress-text" class="progress-text"></span>
+        <span class="score-box">점수 <strong id="score"></strong></span>
+        <button id="quit-button" class="quit-button" type="button">그만하기</button>
+      </header>
+      <progress id="progress-bar" aria-label="진행 상황"></progress>
+
+      <p id="guide" class="guide"></p>
+      <div id="prompt" class="prompt" tabindex="-1"></div>
+
+      <div class="choices">
+        <button class="choice" type="button"><span class="choice-number">1</span><span class="choice-mark"></span><span class="choice-text"></span></button>
+        <button class="choice" type="button"><span class="choice-number">2</span><span class="choice-mark"></span><span class="choice-text"></span></button>
+        <button class="choice" type="button"><span class="choice-number">3</span><span class="choice-mark"></span><span class="choice-text"></span></button>
+        <button class="choice" type="button"><span class="choice-number">4</span><span class="choice-mark"></span><span class="choice-text"></span></button>
+      </div>
+
+      <div id="feedback" class="feedback">
+        <div role="status">
+          <p id="feedback-title" class="feedback-title"></p>
+          <p id="feedback-answer" class="feedback-answer"></p>
+          <p id="feedback-word" class="feedback-word"></p>
+          <p id="feedback-sound" class="feedback-sound"></p>
+        </div>
+        <button id="next-button" class="button button-main" type="button" hidden>다음</button>
+      </div>
+    </section>
+
+    <section id="end-screen" class="screen end" hidden>
+      <h2 id="end-title" tabindex="-1">다 풀었어요!</h2>
+      <p id="end-level" class="end-level"></p>
+      <p id="end-score" class="end-score"></p>
+      <p id="end-message" class="end-message"></p>
+
+      <dl id="end-stats" class="end-stats"></dl>
+
+      <form id="name-form" class="name-form" novalidate>
+        <p id="name-rank" class="name-rank"></p>
+        <label for="name-input">별명을 적어 주세요 (1~8자)</label>
+        <input id="name-input" type="text" autocomplete="off" aria-describedby="name-error">
+        <p id="name-error" class="name-error" role="alert"></p>
+        <button class="button button-main" type="submit">기록 남기기</button>
+      </form>
+      <p id="name-done" class="name-done" role="status"></p>
+
+      <section id="wrong-box" class="wrong-box" aria-labelledby="wrong-title">
+        <h3 id="wrong-title">다시 볼 한자</h3>
+        <ul id="wrong-list" class="wrong-list"></ul>
+      </section>
+
+      <button id="retry-button" class="button button-main" type="button">같은 급수로 다시 하기</button>
+      <button id="change-level-button" class="button" type="button">급수 바꾸기</button>
+      <button id="end-ranking-button" class="button" type="button">순위 보기</button>
+    </section>
+
+    <section id="ranking-screen" class="screen ranking" hidden>
+      <h2 id="ranking-title" tabindex="-1">순위</h2>
+      <div id="ranking-tabs" class="ranking-tabs" role="tablist" aria-label="급수"></div>
+      <div id="period-tabs" class="ranking-tabs period-tabs" role="tablist" aria-label="기간"></div>
+      <div id="ranking-panel" role="tabpanel" aria-labelledby="ranking-title">
+        <table id="ranking-table" class="ranking-table">
+          <thead>
+            <tr>
+              <th class="col-rank" scope="col">순위</th>
+              <th scope="col">별명</th>
+              <th class="col-score" scope="col">점수</th>
+              <th class="col-time" scope="col">걸린 시간</th>
+              <th class="col-date" scope="col">날짜</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-body"></tbody>
+        </table>
+        <p id="ranking-empty" class="ranking-empty">아직 기록이 없어요.<br>첫 기록을 세워 보세요!</p>
+      </div>
+      <button id="ranking-back-button" class="button button-main" type="button"></button>
+      <button id="clear-button" class="clear-button" type="button"></button>
+    </section>
+
+    <section id="history-screen" class="screen history" hidden>
+      <h2 id="history-title" tabindex="-1">내 기록</h2>
+      <p id="history-empty" class="ranking-empty">아직 끝까지 푼 판이 없어요.<br>한 판 풀어 보세요!</p>
+      <div id="history-content" class="history">
+        <dl id="history-total" class="end-stats"></dl>
+        <h3>급수마다 맞힌 문제</h3>
+        <dl id="history-level" class="end-stats"></dl>
+        <h3>문제 종류마다 맞힌 문제</h3>
+        <dl id="history-type" class="end-stats"></dl>
+        <h3>주제마다 맞힌 문제</h3>
+        <dl id="history-theme" class="end-stats"></dl>
+        <h3>최근에 푼 판</h3>
+        <dl id="history-games" class="end-stats"></dl>
+      </div>
+      <button id="history-back-button" class="button button-main" type="button">처음으로</button>
+    </section>
+  </main>
+
+  <dialog id="quit-dialog" aria-labelledby="quit-title">
+    <form method="dialog">
+      <h2 id="quit-title">그만할까요?</h2>
+      <p>지금까지 푼 것은 사라져요.</p>
+      <button class="button button-main">계속 풀기</button>
+      <button id="quit-confirm-button" class="button">그만하기</button>
+    </form>
+  </dialog>
+
+  <dialog id="clear-dialog" aria-labelledby="clear-title">
+    <form method="dialog">
+      <h2 id="clear-title"></h2>
+      <p>전체, 이번 주, 오늘 순위가 모두 지워져요. 지우면 되돌릴 수 없어요. 다른 급수 기록은 그대로 있어요.</p>
+      <button class="button button-main">그대로 두기</button>
+      <button id="clear-confirm-button" class="button"></button>
+    </form>
+  </dialog>
+
+  <script src="js/levels.js"></script>
+  <script src="js/hanja.js"></script>
+  <script src="js/sentences.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/data-manager.js"></script>
+  <script src="js/ranking.js"></script>
+  <script src="js/screen.js"></script>
+</body>
+</html>
