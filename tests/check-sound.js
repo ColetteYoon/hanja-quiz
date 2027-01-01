@@ -14,9 +14,12 @@ window.runSoundChecks = function () {
   };
   const notes = []; // 처음 음높이
   class FakeContext {
-    constructor() { this.currentTime = 0; this.state = "running"; this.destination = {}; }
+    constructor() { this.currentTime = 0; this.sampleRate = 1000; this.state = "running"; this.destination = {}; }
     param(first) { return { value: 0, setValueAtTime: first || (() => {}), exponentialRampToValueAtTime() {} }; }
     createGain() { return { gain: this.param(), connect() {} }; }
+    createBuffer(channels, length) { const samples = new Float32Array(length); return { getChannelData: () => samples }; }
+    createBufferSource() { return { connect() {}, start() {}, stop() {} }; }
+    createBiquadFilter() { return { frequency: this.param(), Q: this.param(), connect() {} }; }
     createOscillator() {
       return { frequency: this.param((value) => notes.push(value)), connect() {}, start() {}, stop() {} };
     }
@@ -31,8 +34,9 @@ window.runSoundChecks = function () {
   const sound = HanjaQuiz.createSound(() => box, FakeContext);
   equal("처음에는 소리가 켜져 있음", sound.isOn(), true);
   equal("모든 소리를 낼 수 있음",
-    [["start"], ["correct", 1], ["correct", 5], ["wrong"], ["pass", 0.8], ["tryAgain"], ["saved"]]
-      .map(([name, detail]) => sound.play(name, detail)), Array(7).fill(true));
+    [["start"], ["correct", 1], ["correct", 5], ["wrong"], ["pass", 0.8], ["tryAgain"], ["saved"],
+      ["page", 1], ["page", -1], ["hop"], ["cheer"]]
+      .map(([name, detail]) => sound.play(name, detail)), Array(11).fill(true));
   const heights = [1, 2, 3, 4].map((streak) => highest(sound, streak));
   equal("연속으로 맞히면 음이 올라감", heights.every((height, i) => i === 0 || height > heights[i - 1]), true);
   equal("20번 연속이어도 너무 높지 않음", highest(sound, 20) < 5000, true);

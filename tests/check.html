@@ -15,6 +15,7 @@
   <script src="../js/card-info.js"></script>
   <script src="../js/card-pictures.js"></script>
   <script src="../js/cards.js"></script>
+  <script src="../js/counter.js"></script>
   <script src="expected.js"></script>
   <script src="check.js"></script>
   <script src="check-sentences.js"></script>
@@ -23,6 +24,7 @@
   <script src="check-sound.js"></script>
   <script src="check-cards.js"></script>
   <script src="check-card-info.js"></script>
-  <script>document.getElementById("output").textContent = [runChecks(1000), runSentenceChecks(), runRankingChecks(), runDataChecks(), runSoundChecks(), runCardChecks(), runCardInfoChecks()].map((outcome) => outcome.text).join("\n\n");</script>
+  <script src="check-counter.js"></script>
+  <script>document.getElementById("output").textContent = [runChecks(1000), runSentenceChecks(), runRankingChecks(), runDataChecks(), runSoundChecks(), runCardChecks(), runCardInfoChecks(), runCounterChecks()].map((outcome) => outcome.text).join("\n\n");</script>
 </body>
 </html>

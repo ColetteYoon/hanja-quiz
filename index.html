@@ -4,12 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>한자퀴즈 &amp; 한자카드</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <section id="start-screen" class="screen start">
-      <div class="title-tiles" aria-hidden="true"><span>漢</span><span>字</span></div>
+      <button id="title-art" class="title-art" type="button" aria-label="漢字 다시 쓰기">
+        <span class="title-glyph" aria-hidden="true"></span><span class="title-glyph" aria-hidden="true"></span><span data-ink="happy"></span>
+      </button>
       <h1>한자퀴즈 <span class="title-and">&amp;</span> 한자카드</h1>
 
       <section class="zone" aria-labelledby="quiz-zone-title">
@@ -33,6 +36,10 @@
         <p class="zone-guide">누르면 카드가 바로 시작돼요.</p>
         <div id="card-levels" class="level-picker"></div>
       </section>
+      <p class="credit">뜻·음 목소리: 네이버 클로바더빙 “하준”</p>
+      <div id="reactions" class="reactions" role="group" aria-label="이 페이지가 어땠나요?"></div>
+      <p id="visitors" class="visitors" hidden></p>
+      <p class="credit">© 2026 coletteyoon. All rights reserved.</p>
     </section>
 
     <section id="quiz-screen" class="screen quiz" hidden>
@@ -56,6 +63,7 @@
       </div>
 
       <div id="feedback" class="feedback">
+        <span id="quiz-ink" data-ink="think"></span>
         <div role="status">
           <p id="feedback-title" class="feedback-title"></p>
           <p id="feedback-answer" class="feedback-answer"></p>
@@ -69,7 +77,10 @@
     <section id="end-screen" class="screen end" hidden>
       <h2 id="end-title" tabindex="-1">다 풀었어요!</h2>
       <p id="end-level" class="end-level"></p>
-      <p id="end-score" class="end-score"></p>
+      <div class="end-hero">
+        <span id="end-ink" data-ink="happy"></span>
+        <p id="end-score" class="end-score"></p>
+      </div>
       <p id="end-message" class="end-message"></p>
 
       <dl id="end-stats" class="end-stats"></dl>
@@ -110,7 +121,7 @@
           </thead>
           <tbody id="ranking-body"></tbody>
         </table>
-        <p id="ranking-empty" class="ranking-empty">아직 기록이 없어요.<br>첫 기록을 세워 보세요!</p>
+        <p id="ranking-empty" class="ranking-empty"><span data-ink="base"></span>아직 기록이 없어요.<br>첫 기록을 세워 보세요!</p>
       </div>
       <button id="ranking-back-button" class="button button-main" type="button"></button>
       <button id="clear-button" class="clear-button" type="button"></button>
@@ -118,7 +129,7 @@
 
     <section id="history-screen" class="screen history" hidden>
       <h2 id="history-title" tabindex="-1">내 기록</h2>
-      <p id="history-empty" class="ranking-empty">아직 끝까지 푼 판이 없어요.<br>한 판 풀어 보세요!</p>
+      <p id="history-empty" class="ranking-empty"><span data-ink="base"></span>아직 끝까지 푼 판이 없어요.<br>한 판 풀어 보세요!</p>
       <div id="history-content" class="history">
         <dl id="history-total" class="end-stats"></dl>
         <h3>급수마다 맞힌 문제</h3>
@@ -138,21 +149,26 @@
       <header class="cards-top">
         <span id="card-level" class="quiz-level"></span>
         <span id="card-position" class="progress-text"></span>
+        <button class="sound-button sound-button-small" type="button"><svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path class="sound-waves" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="sound-off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span class="sound-text"></span></button>
         <button id="card-home" class="quit-button" type="button">처음으로</button>
       </header>
 
-      <div class="cards-body">
-        <div id="card-stage" class="card-stage">
+      <div id="card-book" class="cards-body">
+        <div id="card-stage" class="card-page card-stage">
           <div class="card-main">
             <div id="card-hanja" class="card-hanja"></div>
             <div id="card-answer" class="card-answer"></div>
           </div>
           <div id="card-info" class="card-info" role="region" aria-label="한자 설명" tabindex="0"></div>
         </div>
-        <div id="card-end" class="card-end" hidden>
+        <div id="card-end" class="card-page card-end" hidden>
           <p id="card-end-text" role="status"></p>
           <button id="card-restart" class="button button-main" type="button">처음부터 다시 보기</button>
         </div>
+        <button id="card-buddy" class="card-buddy" type="button" aria-label="먹방울">
+          <span class="buddy-body" data-ink="base"></span>
+          <span class="buddy-bubble" aria-hidden="true"></span>
+        </button>
       </div>
 
       <div id="card-controls" class="card-controls">
@@ -163,13 +179,16 @@
           <button id="card-next" class="button" type="button">다음</button>
         </div>
         <div class="card-options">
-          <div class="card-speed" role="group" aria-label="넘김 시간">
-            <button id="card-faster" class="card-step" type="button" aria-label="1초 줄이기">−</button>
-            <input id="card-seconds" type="range" min="1" max="20" step="1" aria-label="넘김 시간">
-            <button id="card-slower" class="card-step" type="button" aria-label="1초 늘리기">+</button>
-            <span id="card-seconds-text" class="card-seconds-text"></span>
+          <div class="card-move">
+            <input id="card-slider" type="range" min="1" step="1" aria-label="카드 고르기">
+            <span id="card-slider-hanja" class="card-slider-hanja" aria-hidden="true"></span>
+            <select id="card-seconds" class="card-seconds" aria-label="넘김 시간"></select>
           </div>
-          <label class="card-hide"><input id="card-hide" type="checkbox"> 뜻·음 가리기</label>
+          <div class="card-checks">
+            <label class="card-check"><input id="card-hide" type="checkbox"> 뜻·음 가리기</label>
+            <label class="card-check"><input id="card-read" type="checkbox"> 뜻·음 읽어주기</label>
+            <label class="card-check"><input id="card-loop" type="checkbox"> 무한반복</label>
+          </div>
         </div>
       </div>
     </section>
@@ -177,6 +196,7 @@
 
   <dialog id="quit-dialog" aria-labelledby="quit-title">
     <form method="dialog">
+      <span data-ink="sorry"></span>
       <h2 id="quit-title">그만할까요?</h2>
       <p>지금까지 푼 것은 사라져요.</p>
       <button class="button button-main">계속 풀기</button>
@@ -200,12 +220,19 @@
   <script src="js/data-manager.js"></script>
   <script src="js/ranking.js"></script>
   <script src="js/sound.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/character.js"></script>
+  <script src="js/title-art.js"></script>
   <script src="js/effects.js"></script>
+  <script src="js/page-turn.js"></script>
+  <script src="js/buddy.js"></script>
   <script src="js/radicals.js"></script>
   <script src="js/card-info.js"></script>
   <script src="js/card-pictures.js"></script>
   <script src="js/cards.js"></script>
   <script src="js/card-screen.js"></script>
   <script src="js/screen.js"></script>
+  <script src="js/counter.js"></script>
+  <script src="js/counter-screen.js"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@ HanjaQuiz.createSound = function (getStorage, AudioContextClass) {
   let on = store.read(KEY) !== false; // 처음에는 켜져 있다.
   let context = null;
   let output = null;
+  let paper = null; // 종이 소리의 재료
 
   const pitch = (step) =>
     BASE * 2 ** (Math.floor(step / 5) + SCALE[((step % 5) + 5) % 5] / 12);
@@ -38,6 +39,41 @@ HanjaQuiz.createSound = function (getStorage, AudioContextClass) {
     tone("sine", pitch(step) * 2, pitch(step) * 2, at, length / 2, volume / 4);
   }
 
+  // 종이 소리의 재료. 크기가 잘게 바뀌는 잡음이라 바스락거린다. 한 번 만들어 계속 쓴다.
+  function makeRustle() {
+    const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.6), context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    let size = 1;
+    for (let i = 0; i < samples.length; i++) {
+      if (i % 90 === 0) size = 0.35 + Math.random() * 0.65;
+      samples[i] = (Math.random() * 2 - 1) * size;
+    }
+    return buffer;
+  }
+
+  // 잡음에서 한 높이만 남기고, 그 높이를 from → top → to로 옮긴다.
+  function rustle([from, top, to], at, length, volume) {
+    if (!paper) paper = makeRustle();
+    const start = context.currentTime + 0.01 + at;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = paper;
+    filter.type = "bandpass";
+    filter.Q.value = 0.9;
+    filter.frequency.setValueAtTime(from, start);
+    filter.frequency.exponentialRampToValueAtTime(top, start + length * 0.45);
+    filter.frequency.exponentialRampToValueAtTime(to, start + length);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + length * 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(output);
+    source.start(start);
+    source.stop(start + length + 0.02);
+  }
+
   // 도장을 찍는 소리
   const knock = (at) => tone("sine", 260, 90, at, 0.14, 1);
 
@@ -59,6 +95,13 @@ HanjaQuiz.createSound = function (getStorage, AudioContextClass) {
       [5, 7, 9].forEach((step) => pluck(step, stampAt + 0.05, 1, 0.5));
     },
     tryAgain() { pluck(0, 0, 0.4, 0.7); pluck(1, 0.16, 0.4, 0.7); pluck(2, 0.32, 0.7, 0.7); },
+    // 책장이 말려 올라갔다가(휘릭) 내려앉는다(착). step: 1 다음 장, -1 이전 장
+    page(step) {
+      rustle(step < 0 ? [2600, 3000, 900] : [800, 3200, 1700], 0, 0.42, 1.6);
+      rustle([2400, 1500, 700], 0.36, 0.14, 1.2);
+    },
+    hop() { tone("triangle", 330, 700, 0, 0.16, 0.6); },
+    cheer() { [4, 5, 7].forEach((step, i) => pluck(step, 0.3 + i * 0.09, 0.45, 0.7)); },
     saved() { knock(0); pluck(5, 0.08); pluck(7, 0.18, 0.6); },
   };
 

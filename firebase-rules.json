@@ -1,0 +1,17 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "counts": {
+      ".read": true,
+      "visits": {
+        ".write": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+      },
+      "reactions": {
+        "$id": {
+          ".write": "$id.matches(/^(like|love|fun|wow|cheer)$/) && newData.isNumber() && newData.val() >= 0 && (newData.val() === (data.exists() ? data.val() : 0) + 1 || newData.val() === (data.exists() ? data.val() : 0) - 1)"
+        }
+      }
+    }
+  }
+}

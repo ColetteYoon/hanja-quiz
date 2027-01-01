@@ -12,8 +12,14 @@ HanjaQuiz.cardScreen = (function () {
   let player = null; // 카드 화면이 열려 있을 때만 있다.
   let cards = [];
   let hideAnswer = false; // 뜻·음 가리기
+  let readAloud = true; // 뜻·음 읽어주기
+  let loop = false; // 무한반복
   let revealed = false; // 이 카드에서만 "눌러서 보기"를 눌렀다.
   let shownIndex = -1;
+  let shownFinished = false;
+  let shownRounds = 0;
+  let sliding = false; // 슬라이더를 끄는 중. 그동안 카드가 저절로 넘어가도 손잡이는 그대로 둔다.
+  let furthest = 0; // 이번에 가장 멀리 본 곳. 같은 응원을 되풀이하지 않는다.
   let barAnimation = null;
 
   function make(tag, className, text) {
@@ -28,10 +34,18 @@ HanjaQuiz.cardScreen = (function () {
 
   // ----- 카드 내용 -----
   // 가린 동안에는 답을 화면 밖에 숨기지 않고, 아예 넣지 않는다.
+  const isCovered = () => hideAnswer && !revealed;
+
+  // 가린 동안에는 답이 되므로 읽지 않는다. 스피커 버튼으로 소리를 꺼도 읽지 않는다.
+  function speak() {
+    if (readAloud && !shownFinished && !isCovered() && HanjaQuiz.sound.isOn()) HanjaQuiz.voice.read(cards[shownIndex].hanja.char);
+    else HanjaQuiz.voice.stop();
+  }
+
   function renderCard(index) {
     const card = cards[index];
     const { hanja } = card;
-    const covered = hideAnswer && !revealed;
+    const covered = isCovered();
 
     $("card-hanja").textContent = hanja.char;
     // 화면 읽기 프로그램은 한자를 음으로 읽어서, 가린 동안에는 한자도 읽지 않게 한다.
@@ -49,6 +63,7 @@ HanjaQuiz.cardScreen = (function () {
       $("card-info").replaceChildren(makeInfo(card));
     }
     $("card-info").scrollTop = 0;
+    speak();
   }
 
   // ----- 오른쪽 설명 -----
@@ -189,6 +204,7 @@ HanjaQuiz.cardScreen = (function () {
   }
 
   function reveal() {
+    HanjaQuiz.pageTurn.clear();
     revealed = true;
     renderCard(shownIndex);
     focusCard(); // 누른 버튼이 사라지므로 초점을 카드에 둔다.
@@ -196,14 +212,22 @@ HanjaQuiz.cardScreen = (function () {
 
   // ----- 버튼과 남은 시간 -----
   function render(state) {
-    const { index, total, playing, finished, seconds } = state;
+    const { index, total, playing, finished, seconds, rounds } = state;
+    const isOpen = shownIndex >= 0; // 처음 여는 카드는 넘기지 않고 바로 보여준다.
+    // 무한반복으로 마지막 카드에서 첫 카드로 갈 때도 앞으로 넘긴다.
+    const isNewRound = rounds !== shownRounds;
+    const step = isNewRound ? 1 : index - shownIndex || finished - shownFinished;
+    const turnPage = isOpen && step !== 0 ? HanjaQuiz.pageTurn.prepare($("card-book")) : null;
+    shownFinished = finished;
+    shownRounds = rounds;
     if (index !== shownIndex) {
       shownIndex = index;
       revealed = false;
       renderCard(index);
+    } else if (step !== 0) {
+      speak(); // 마지막 카드와 "모두 봤어요!" 사이를 오갈 때
     }
 
-    $("card-position").textContent = index + 1 + " / " + total;
     $("card-stage").hidden = finished;
     $("card-end").hidden = !finished;
     $("card-end-text").textContent = finished ? "모두 봤어요!" : "";
@@ -214,14 +238,52 @@ HanjaQuiz.cardScreen = (function () {
     $("card-toggle").textContent = playing || finished ? "일시정지" : "재생";
     if (document.activeElement && document.activeElement.disabled) focusCard();
 
-    const { min, max } = HanjaQuiz.CARD_SECONDS;
-    const text = seconds + "초마다";
     $("card-seconds").value = seconds;
-    $("card-seconds").setAttribute("aria-valuetext", text);
-    $("card-seconds-text").textContent = text;
-    $("card-slower").disabled = seconds === max;
-    $("card-faster").disabled = seconds === min;
+    if (!sliding) renderSlider(index);
     renderBar(state);
+    if (turnPage) {
+      turnPage(step, index);
+      if (isNewRound) startNewRound();
+      else celebrate(step, finished ? total : index, finished);
+    }
+  }
+
+  // 책장 소리와 먹방울. seen: 지금까지 본 카드 수
+  function celebrate(step, seen, finished) {
+    HanjaQuiz.sound.play("page", step);
+    const isNew = step === 1 && seen > furthest; // 슬라이더로 건너뛴 것은 세지 않는다.
+    if (isNew) furthest = seen;
+    if (isNew && finished) {
+      HanjaQuiz.sound.play("pass", 0.56);
+      HanjaQuiz.buddy.cheer("최고야!");
+      HanjaQuiz.effects.finish();
+    } else if (isNew && seen % 10 === 0) {
+      HanjaQuiz.sound.play("cheer");
+      HanjaQuiz.buddy.cheer(seen + "장!");
+    } else {
+      HanjaQuiz.buddy.hop(step);
+    }
+  }
+
+  function renderSlider(index) {
+    $("card-slider").value = index + 1;
+    $("card-slider").setAttribute("aria-valuetext", index + 1 + "번째 카드");
+    $("card-slider-hanja").textContent = cards[index].hanja.char;
+    $("card-position").textContent = index + 1 + " / " + cards.length;
+  }
+
+  // 끄는 동안에는 몇 번째인지와 한자만 보여주고, 손을 떼면 그 카드로 간다.
+  function slide() {
+    sliding = true;
+    renderSlider($("card-slider").value - 1);
+  }
+
+  function endSlide() {
+    if (!sliding) return;
+    sliding = false;
+    if (!player) return;
+    player.goTo($("card-slider").value - 1);
+    renderSlider(player.getState().index);
   }
 
   function renderBar({ playing, finished, seconds, remaining }) {
@@ -237,6 +299,14 @@ HanjaQuiz.cardScreen = (function () {
     }
   }
 
+  // 첫 카드를 바로 읽어 주므로, 다 봤을 때보다 짧은 소리로 축하한다.
+  function startNewRound() {
+    furthest = 0;
+    HanjaQuiz.sound.play("page", 1);
+    HanjaQuiz.sound.play("cheer");
+    HanjaQuiz.buddy.cheer("한 바퀴!");
+  }
+
   // ----- 설정 -----
   function setSeconds(seconds) {
     if (!player || !HanjaQuiz.isCardSeconds(seconds)) return;
@@ -245,14 +315,28 @@ HanjaQuiz.cardScreen = (function () {
   }
 
   function setHideAnswer(value) {
+    HanjaQuiz.pageTurn.clear(); // 겹친 사본에 답이 남지 않게 한다.
     hideAnswer = value;
     revealed = false;
     if (player) renderCard(shownIndex);
     save();
   }
 
+  // 켜면 지금 카드부터 바로 읽는다.
+  function setReadAloud(value) {
+    readAloud = value;
+    if (player) speak();
+    save();
+  }
+
+  function setLoop(value) {
+    loop = value;
+    if (player) player.setLoop(loop);
+    save();
+  }
+
   function save() {
-    HanjaQuiz.cardSettings.save({ seconds: player.getState().seconds, hideAnswer });
+    HanjaQuiz.cardSettings.save({ seconds: player.getState().seconds, hideAnswer, readAloud, loop });
   }
 
   // ----- 열기와 닫기 -----
@@ -261,10 +345,19 @@ HanjaQuiz.cardScreen = (function () {
     const settings = HanjaQuiz.cardSettings.load();
     cards = HanjaQuiz.getCards(levelId);
     hideAnswer = settings.hideAnswer;
+    readAloud = settings.readAloud;
+    loop = settings.loop;
     shownIndex = -1;
+    shownFinished = false;
+    shownRounds = 0;
+    sliding = false;
+    furthest = 0;
+    $("card-slider").max = cards.length;
     $("card-hide").checked = hideAnswer;
+    $("card-read").checked = readAloud;
+    $("card-loop").checked = loop;
     $("card-level").textContent = HanjaQuiz.getLevel(levelId).name;
-    player = HanjaQuiz.createCardPlayer({ total: cards.length, seconds: settings.seconds, onChange: render, clock });
+    player = HanjaQuiz.createCardPlayer({ total: cards.length, seconds: settings.seconds, loop, onChange: render, clock });
     player.start();
     focusCard();
   }
@@ -273,6 +366,10 @@ HanjaQuiz.cardScreen = (function () {
     if (!player) return;
     player.stop();
     player = null;
+    HanjaQuiz.voice.stop();
+    HanjaQuiz.pageTurn.clear();
+    HanjaQuiz.buddy.clear();
+    HanjaQuiz.effects.clear();
     if (barAnimation) barAnimation.cancel();
     barAnimation = null;
   }
@@ -281,21 +378,30 @@ HanjaQuiz.cardScreen = (function () {
   $("card-previous").addEventListener("click", () => player.previous());
   $("card-next").addEventListener("click", () => player.next());
   $("card-toggle").addEventListener("click", () => player.toggle());
-  $("card-restart").addEventListener("click", () => { player.restart(); focusCard(); });
-  $("card-seconds").addEventListener("input", (event) => setSeconds(Number(event.target.value)));
-  $("card-faster").addEventListener("click", () => setSeconds(player.getState().seconds - 1));
-  $("card-slower").addEventListener("click", () => setSeconds(player.getState().seconds + 1));
+  $("card-restart").addEventListener("click", () => { furthest = 0; player.restart(); focusCard(); });
+  $("card-buddy").addEventListener("click", () => HanjaQuiz.buddy.touch());
+  for (let seconds = HanjaQuiz.CARD_SECONDS.min; seconds <= HanjaQuiz.CARD_SECONDS.max; seconds++) {
+    $("card-seconds").append(new Option(seconds + "초마다", seconds));
+  }
+  $("card-seconds").addEventListener("change", (event) => setSeconds(Number(event.target.value)));
+  $("card-slider").addEventListener("input", slide);
+  // 끌다가 제자리로 돌아오면 change가 오지 않으므로 손을 뗀 것도 함께 본다.
+  ["change", "pointerup", "blur"].forEach((name) => $("card-slider").addEventListener(name, endSlide));
   $("card-hide").addEventListener("change", (event) => setHideAnswer(event.target.checked));
+  $("card-read").addEventListener("change", (event) => setReadAloud(event.target.checked));
+  $("card-loop").addEventListener("change", (event) => setLoop(event.target.checked));
 
   // 마우스로 누른 뒤에는 초점을 카드로 돌려서, 스페이스가 항상 일시정지/재생이 되게 한다.
-  $("card-controls").addEventListener("click", (event) => {
-    if (event.detail > 0 && event.target.matches("button, [type=checkbox]")) focusCard();
+  $("cards-screen").addEventListener("click", (event) => {
+    if (!HanjaQuiz.sound.isOn()) HanjaQuiz.voice.stop(); // 방금 소리를 껐을 때
+    if (player && event.detail > 0 && event.target.closest("#card-controls button, #card-hide, #card-read, #card-loop, #card-buddy, .sound-button")) focusCard();
   });
 
   document.addEventListener("keydown", (event) => {
     if (!player || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     if (!["ArrowLeft", "ArrowRight", " "].includes(event.key)) return;
     const target = event.target instanceof Element ? event.target : document.body;
+    if (target.matches("select")) return;
     // 버튼과 체크박스는 스페이스로, 슬라이더는 화살표로 스스로 움직인다.
     if (event.key === " " ? target.matches("button, [type=checkbox]") : target.matches("[type=range]")) return;
     event.preventDefault();
@@ -306,7 +412,10 @@ HanjaQuiz.cardScreen = (function () {
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && player) player.pause();
+    if (!document.hidden || !player) return;
+    player.pause();
+    HanjaQuiz.voice.stop();
+    HanjaQuiz.pageTurn.clear();
   });
 
   return { open, close };

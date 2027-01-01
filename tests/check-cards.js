@@ -69,14 +69,14 @@ window.runCardChecks = function () {
   t.pass(1);
   equal("바꾼 시간이 되면 한 장", t.at(), 1);
   for (let i = 0; i < 400; i++) {
-    t.player.setSeconds((i % 20) + 1);
+    t.player.setSeconds((i % 9) + 2);
     t.pass(137);
   }
   equal("재생 중 400번 바꿔도 한 번에 한 장씩", Math.max(...t.steps), 1);
   equal("그동안 타이머는 하나뿐", t.most(), 1);
   const seconds = t.player.getState().seconds;
-  [0, 21, 2.5, NaN, "3"].forEach((value) => t.player.setSeconds(value));
-  equal("1~20초 밖의 값은 무시", t.player.getState().seconds, seconds);
+  [1, 11, 2.5, NaN, "3"].forEach((value) => t.player.setSeconds(value));
+  equal("2~10초 밖의 값은 무시", t.player.getState().seconds, seconds);
 
   t = makePlayer();
   t.pass(3000);
@@ -123,6 +123,42 @@ window.runCardChecks = function () {
   state = t.player.getState();
   equal("처음부터 다시 보기", [state.index, state.finished, state.playing, t.timers.size], [0, false, true, 1]);
 
+  t = makePlayer(50);
+  t.pass(3000);
+  t.player.goTo(29);
+  t.pass(4999);
+  equal("고른 카드로 바로 가서 처음부터 셈", [t.at(), t.timers.size], [29, 1]);
+  t.pass(1);
+  equal("고른 카드 다음으로 이어서 넘어감", t.at(), 30);
+  t.pass(2000);
+  [30, -1, 50, 1.5, NaN].forEach((value) => t.player.goTo(value));
+  equal("같은 카드나 없는 카드를 고르면 그대로", [t.at(), t.player.getState().remaining], [30, 3000]);
+  t.player.toggle();
+  t.player.goTo(4);
+  t.pass(60000);
+  equal("일시정지 중에 골라도 재생하지 않음", [t.at(), t.timers.size], [4, 0]);
+  t.player.goTo(49);
+  t.player.next();
+  t.player.goTo(9);
+  state = t.player.getState();
+  equal("다 본 뒤에 골라도 그 카드를 보여줌", [state.index, state.finished, state.playing], [9, false, false]);
+
+  t = makePlayer(3);
+  t.player.setLoop(true);
+  t.pass(3000);
+  t.player.setLoop(false);
+  t.player.setLoop(true);
+  t.pass(2000);
+  equal("무한반복을 켜고 꺼도 지금 카드의 시간은 그대로", t.at(), 1);
+  t.pass(10000);
+  state = t.player.getState();
+  equal("무한반복이면 마지막 카드 다음에 첫 카드", [state.index, state.finished, state.playing, t.timers.size], [0, false, true, 1]);
+  t.pass(150000);
+  equal("무한반복은 열 바퀴를 돌아도 계속", [t.at(), t.player.getState().finished, t.most()], [0, false, 1]);
+  t.player.setLoop(false);
+  t.pass(60000);
+  equal("무한반복을 끄면 마지막 카드에서 멈춤", t.player.getState().finished, true);
+
   t = makePlayer();
   t.player.stop();
   const changes = t.steps.length;
@@ -134,15 +170,17 @@ window.runCardChecks = function () {
     const box = { text, getItem: () => box.text, setItem: (key, value) => { box.text = value; } };
     return box;
   };
-  const first = { seconds: 5, hideAnswer: false };
+  const first = { seconds: 5, hideAnswer: false, readAloud: true, loop: false };
   const box = makeStorage();
   const settings = HanjaQuiz.createCardSettings(() => box);
-  equal("처음에는 5초, 가리기 해제", settings.load(), first);
-  settings.save({ seconds: 12, hideAnswer: true });
-  equal("다음에 열어도 유지", HanjaQuiz.createCardSettings(() => box).load(), { seconds: 12, hideAnswer: true });
+  equal("처음에는 5초, 가리기 해제, 읽어주기", settings.load(), first);
+  settings.save({ seconds: 10, hideAnswer: true, readAloud: false, loop: true });
+  equal("다음에 열어도 유지", HanjaQuiz.createCardSettings(() => box).load(), { seconds: 10, hideAnswer: true, readAloud: false, loop: true });
+  equal("읽어주기와 무한반복이 생기기 전의 설정도 살림",
+    HanjaQuiz.createCardSettings(() => makeStorage('{"seconds":9,"hideAnswer":true}')).load(), { seconds: 9, hideAnswer: true, readAloud: true, loop: false });
   equal("잘못된 값이면 5초, 가리기 해제",
-    ["{깨짐", "null", "7", "[]", '{"seconds":0,"hideAnswer":true}', '{"seconds":21,"hideAnswer":true}',
-      '{"seconds":"5","hideAnswer":true}', '{"seconds":2.5,"hideAnswer":true}', '{"seconds":9,"hideAnswer":"예"}']
+    ["{깨짐", "null", "7", "[]", '{"seconds":1,"hideAnswer":true}', '{"seconds":11,"hideAnswer":true}',
+      '{"seconds":"5","hideAnswer":true}', '{"seconds":2.5,"hideAnswer":true}', '{"seconds":9,"hideAnswer":"예"}', '{"seconds":9,"hideAnswer":true,"readAloud":"예"}', '{"seconds":9,"hideAnswer":true,"loop":1}']
       .filter((text) => JSON.stringify(HanjaQuiz.createCardSettings(() => makeStorage(text)).load()) !== JSON.stringify(first)), []);
   const blocked = HanjaQuiz.createCardSettings(() => { throw new Error("막힘"); });
   equal("저장이 막혀도 멈추지 않음", [blocked.load(), blocked.save({ seconds: 7, hideAnswer: true })], [first, false]);

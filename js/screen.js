@@ -128,6 +128,7 @@
     });
 
     $("feedback").className = "feedback";
+    HanjaQuiz.character.set($("quiz-ink"), "think");
     $("feedback-title").textContent = "";
     $("feedback-answer").textContent = "";
     $("feedback-word").textContent = "";
@@ -176,6 +177,8 @@
     streak = correct ? streak + 1 : 0;
     if (correct) {
       $("feedback").className = "feedback feedback-correct";
+      HanjaQuiz.character.set($("quiz-ink"), "happy");
+      HanjaQuiz.character.jump($("quiz-ink"), 16, streak % 5 === 0 ? 360 : 8);
       $("feedback-title").textContent = streak > 1 ? "○ 정답! " + streak + "번 연속!" : "○ 정답!";
       autoNextTimer = setTimeout(goNext, AUTO_NEXT_MS);
       $("feedback").scrollIntoView({ block: "nearest" });
@@ -186,6 +189,7 @@
 
     markChoice(index, "is-wrong", "× 오답");
     $("feedback").className = "feedback feedback-wrong";
+    HanjaQuiz.character.set($("quiz-ink"), "sorry");
     $("feedback-title").textContent = "× 아쉬워요!";
     $("feedback-answer").textContent = answer.char + " " + HanjaQuiz.meaningSound(answer);
     $("next-button").hidden = false;
@@ -236,6 +240,7 @@
 
     $("end-level").textContent = level.name;
     $("end-score").textContent = score + "점";
+    HanjaQuiz.character.set($("end-ink"), pass ? "happy" : "base");
     $("end-message").className = pass ? "end-message is-pass" : "end-message";
     $("end-message").textContent = pass
       ? "○ 합격선 도달! 참 잘했어요!"

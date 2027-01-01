@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 공통 규칙 (모든 단계에서 지킨다)
 
-- HTML, CSS, 순수 자바스크립트만 사용. 외부 라이브러리, 서버, 로그인 없음
+- HTML, CSS, 순수 자바스크립트만 사용. 외부 라이브러리, 서버, 로그인 없음. 예외는 첫 화면 아래의 이모지 반응과 방문자 수뿐이다(주인의 Firebase에 숫자만 모은다)
 - index.html을 더블클릭하면 바로 실행 (file://에서 막히는 ES 모듈과 fetch 사용 금지)
 - 데이터, 게임 로직, 화면 코드를 파일로 분리
 - 급수별 설정(이름, 포함 범위)은 한곳에서 관리해 나중에 다른 급수도 추가할 수 있게 하기
@@ -32,7 +32,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 구조
 
-일반 `<script>`를 levels → hanja → sentences → game → data-manager → ranking → sound → effects → radicals → card-info → card-pictures → cards → card-screen → screen 순서로 불러오고, 모두 전역 객체 `HanjaQuiz` 하나에 붙인다.
+일반 `<script>`를 levels → hanja → sentences → game → data-manager → ranking → sound → voice → character → title-art → effects → page-turn → buddy → radicals → card-info → card-pictures → cards → card-screen → screen → counter → counter-screen 순서로 불러오고, 모두 전역 객체 `HanjaQuiz` 하나에 붙인다.
 
 - `js/levels.js`: 급수 설정. `includes`에 적은 묶음이 `hanja.js`의 `level` 값과 이어져 출제 범위가 된다.
 - `js/hanja.js`: 한자 500자.
@@ -41,12 +41,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `js/data-manager.js`: `createStore`(막히거나 깨진 localStorage를 안전하게 다룸)와 `LocalDataManager`(결과 자동 저장, 최근 100개, 급수·유형·주제별 통계). DOM을 쓰지 않는다.
 - `js/ranking.js`: 급수별 순위의 정렬, 별명 검사, 저장. 여기도 DOM을 쓰지 않는다.
 - `js/sound.js`: 효과음. 소리 파일 없이 Web Audio로 만들고, 켜고 끈 상태를 `hanja-quiz:sound`에 저장한다. DOM을 쓰지 않는다.
+- `js/voice.js`: 카드의 뜻·음 읽어주기. `voice/글자번호(16진수).mp3`를 재생한다. 음원이 없으면 조용히 지나간다. DOM을 쓰지 않는다.
+- `js/character.js`: 캐릭터 먹방울. HTML에 `data-ink="표정"`을 적은 칸에 그림을 넣고, `set(칸, 표정)`으로 바꾼다. 표정은 base, happy, sorry, think. `favicon.svg`도 같은 얼굴이다.
+- `js/title-art.js`: 첫 화면의 둥근 漢字. 획순대로 쓰는 움직임.
 - `js/effects.js`: 채점 동그라미, 한자 획 조각, 점수 세기, 합격 도장. 글자와 색은 `screen.js`가 먼저 바꾸므로 움직임이 없어도 게임은 된다.
+- `js/page-turn.js`: 카드의 종이 넘김. 이미 바뀐 카드 위에 사본을 잠깐 겹쳐 움직인다.
+- `js/buddy.js`: 카드 옆 먹방울의 뜀, 말풍선.
 - `js/radicals.js`: 부수의 이름, 쉬운 뜻, 바뀐 모양.
 - `js/card-info.js`: 카드 설명 `CARD_INFO`(부수, 비슷한 한자, 종류, 이야기). 항목의 뜻은 파일 맨 위에 있다.
 - `js/card-pictures.js`: 모양을 본뜬 글자와 위치나 수를 표시한 글자의 SVG 그림.
 - `js/cards.js`: 카드 목록(`getCards`), 자동 넘김(`createCardPlayer`), 설정 저장(`createCardSettings`). DOM을 쓰지 않고, 시계를 밖에서 받아 검사에서 가짜 시계를 쓴다.
 - `js/card-screen.js`: 카드 화면 안쪽의 표시와 입력. `open(급수id)`와 `close()`만 밖에 내놓는다.
+- `js/counter.js`: 이모지 반응과 방문자 수. Firebase Realtime Database에 REST로 숫자만 더한다. 주소는 `COUNTER_URL`이고, 비었거나 읽지 못해도 페이지는 그대로 된다. https로 연 사이트에서만 센다. DOM을 쓰지 않는다. 반응을 바꾸면 `firebase-rules.json`도 고쳐 콘솔에서 다시 게시한다.
+- `js/counter-screen.js`: 그 버튼과 숫자 표시.
 - `js/screen.js`: 시작, 문제, 결과, 순위, 내 기록, 한자카드 화면의 전환과 입력, 정답 후 자동 넘김.
 
 ## 문제와 예문 규칙
@@ -80,6 +87,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 카드는 `getPool(levelId)`의 순서 그대로 나온다. 비슷한 한자는 500자 전체에서 최대 3개를 급수와 함께 보여준다.
 - 타이머는 `createCardPlayer` 안에 하나뿐이다. 새로 걸기 전에 `stopTimer()`로 지운다. 다른 곳에서 카드용 타이머를 만들지 않는다.
 - 옮기거나 넘김 시간을 바꾸면 그 카드의 시간을 처음부터 센다. 일시정지 중에는 옮겨도 재생하지 않는다. 일시정지를 풀면 남은 시간부터 이어 센다.
+- 슬라이더는 카드를 고르는 것이다. 끄는 동안에는 번호와 한자만 바꾸고 손을 떼면 `goTo()`로 한 번만 넘긴다. 넘김 시간은 2~10초를 `select`로 고른다.
+- 종이 넘김은 가장 짧은 자동 넘김(2초)보다 짧아야 하고(지금 0.56초), 겹친 사본은 하나뿐이다. 새로 넘기거나 가리기를 바꾸거나 나가면 `pageTurn.clear()`로 바로 치운다.
+- 10장 응원과 마지막 축하는 처음 그곳까지 갔을 때 한 번만 한다. 처음부터 다시 보면 새로 센다.
 - 카드 화면을 나가면 `showScreen`이 `close()`를 불러 멈춘다. 다른 탭으로 가면 일시정지하고, 돌아와도 저절로 재생하지 않는다.
 - 뜻·음을 가린 동안에는 답과 설명을 CSS로 숨기지 말고 DOM에 넣지 않는다. 화면 읽기 프로그램은 한자를 음으로 읽으므로 큰 한자에도 `aria-hidden`을 붙인다.
 - 설명이 길어도 한자와 버튼이 움직이지 않게, 설명 칸(`#card-info`) 안에서만 스크롤한다.
@@ -88,7 +98,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 학설이 갈리면 종류를 `unsure`(여러 설명이 있어요)로 둔다. 하나를 골랐어도 다른 설명이 있으면 `check`에 적는다. card-check.md에 "확인 필요"로 모인다.
 - 외우기 쉽게 지어낸 이야기는 `story`에 쓰지 않고 `memory`에 적는다.
 - 카드의 비슷한 한자는 `card-info.js`에서 고른다. `hanja.js`의 `similar`는 퀴즈 오답용이라 카드에 맞춰 고치지 않는다.
-- 넘김 시간과 가리기 여부는 `hanja-quiz:cards`에 저장한다. 하나라도 잘못된 값이면 5초, 가리기 해제로 시작한다.
+- 넘김 시간, 가리기, 읽어주기, 무한반복은 `hanja-quiz:cards`에 저장한다. 하나라도 잘못된 값이면 5초에 읽어주기만 켜고 시작한다.
+- 무한반복이면 마지막 카드 다음에 "모두 봤어요!" 없이 첫 카드로 간다. 새 바퀴의 응원은 처음부터 다시 센다.
+- 가린 동안에는 뜻·음을 읽지 않고, "눌러서 보기"를 누르면 읽는다. 스피커 버튼을 끄면 읽어주기도 멈춘다.
 - 큰 한자는 PC 200px 이상, 휴대폰 140px 이상. 너비 768px 미만이면 설명이 한자 아래로 간다.
 
 ## 명령
@@ -106,6 +118,10 @@ $JSC tools/make-hanja-check.js > hanja-check.md
 $JSC tools/make-sentence-check.js > sentence-check.md
 # js/card-info.js나 js/radicals.js를 고친 뒤
 $JSC tools/make-card-check.js > card-check.md
+
+# js/hanja.js의 뜻음을 고치면 목소리도 다시 만든다. 글(급수 번호 0~6)을 클로바더빙 "하준"으로 읽힌 뒤 한자마다 자른다
+$JSC tools/make-voice-text.js -- 0 > "클로바더빙글/1-8급.txt"
+python3 tools/split-voice.py
 
 # 한자 번호 1~50번의 난이도와 정답 위치 분포 조사 (/quiz-range 명령어가 쓴다)
 $JSC tools/quiz-range.js -- 1 50

@@ -84,6 +84,7 @@ HanjaQuiz.effects = (function () {
   // 한 곳에서 획 조각이 튀어 나간다.
   function burst(element, count, reach) {
     const { left, top, width, height } = element.getBoundingClientRect();
+    if (width === 0) return; // 낮은 PC 창에서 숨은 먹방울
     for (let i = 0; i < count; i++) {
       const angle = ((i + Math.random() * 0.7) / count) * Math.PI * 2;
       const x = Math.cos(angle) * (width / 2 + reach * (0.3 + Math.random() * 0.7));
@@ -194,5 +195,14 @@ HanjaQuiz.effects = (function () {
     return landsAt / 1000;
   }
 
-  return { question, correct, wrong, end, clear };
+  // 한자카드: 10장마다, 그리고 모두 봤을 때
+  function cheer(element) {
+    if (!calm()) burst(element, 16, 46);
+  }
+
+  function finish() {
+    if (!calm()) rain(30);
+  }
+
+  return { question, correct, wrong, end, cheer, finish, clear };
 })();
